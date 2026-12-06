@@ -411,11 +411,24 @@ def _normalize_translate_provider(
     return key  # type: ignore[return-value]
 
 
+_LEGACY_QWEN35_FALLBACK = "qwen3.8-27b"
+
+
 def _normalize_translate_model(translate_model: str | None) -> str | None:
     """Return selected models-map key; None means use default_llm / legacy."""
     if translate_model is None or not str(translate_model).strip():
         return None
     return str(translate_model).strip()
+
+
+def _legacy_qwen35_fallback(key: str) -> str | None:
+    """Use qwen3.8-27b when a caller still names the retired qwen3.5 model."""
+    normalized = key.strip().lower()
+    if not normalized.startswith("qwen3.5"):
+        return None
+    if _LEGACY_QWEN35_FALLBACK not in _translation_models:
+        return None
+    return _LEGACY_QWEN35_FALLBACK
 
 
 def _resolve_ocr_prompt(
@@ -440,11 +453,19 @@ def _resolve_translation_llm(translate_model: str | None) -> dict[str, Any]:
     key = _normalize_translate_model(translate_model) or _translation_default_llm
     if _translation_models:
         if key not in _translation_models:
-            known = ", ".join(sorted(_translation_models))
-            raise HTTPException(
-                status_code=400,
-                detail=f"Unknown translate_model {key!r}; known: {known}",
+            fallback = _legacy_qwen35_fallback(key)
+            if fallback is None:
+                known = ", ".join(sorted(_translation_models))
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Unknown translate_model {key!r}; known: {known}",
+                )
+            logger.info(
+                "translate_model %s is not configured; falling back to %s",
+                key,
+                fallback,
             )
+            key = fallback
         cfg = dict(_translation_models[key])
     else:
         # Legacy: reuse figure VL endpoint + global medical prompt.
