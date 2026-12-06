@@ -34,7 +34,7 @@ figure_enrichment:
 translation:
   enabled: true
   default_provider: llm
-  default_llm: qwen3.5-9b
+  default_llm: qwen3.8-27b
   target_language: Simplified Chinese
   source_language: en
   max_workers: 8
@@ -45,9 +45,9 @@ translation:
   merge_max_chars: 7000
   merge_small_para_chars: 1200
   models:
-    qwen3.5-9b:
+    qwen3.8-27b:
       vllm_url: http://127.0.0.1:18003/v1
-      vllm_model: qwen3.5-9b
+      vllm_model: qwen3.8-27b
       max_tokens: 8192
       temperature: 0.0
       chat_template_kwargs:
